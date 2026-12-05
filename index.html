@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Japanese Word Explorer — Full Dictionary</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .jp-text {
+      font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+    }
+    .draw-canvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-900 min-h-screen antialiased">
+  <div class="max-w-2xl mx-auto px-4 py-8 sm:py-12">
+    <!-- Header -->
+    <header class="mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div id="dictStatusBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold">
+          Loading JLPT N5–N1 dictionary...
+        </div>
+        <div id="streakBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
+          <span>🔥 0-day streak</span>
+          <span class="text-amber-400">·</span>
+          <span>0 practiced today</span>
+        </div>
+      </div>
+
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">
+          Japanese Word Explorer
+        </h1>
+        <p class="mt-1 text-sm sm:text-base text-stone-600">
+          Search thousands of JLPT words, see example sentences, practice writing, and quiz yourself.
+        </p>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="mt-5 inline-flex flex-wrap p-1 rounded-xl bg-stone-200/70 border border-stone-200" role="tablist" aria-label="App modes">
+        <button
+          id="tabExplore"
+          type="button"
+          class="px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer"
+        >
+          Explore Words
+        </button>
+        <button
+          id="tabQuiz"
+          type="button"
+          class="px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer"
+        >
+          Quick Quiz
+        </button>
+        <button
+          id="tabChart"
+          type="button"
+          class="px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer"
+        >
+          Character Chart
+        </button>
+      </div>
+    </header>
+
+    <!-- Writing Style Filter (Shared across Explore & Quiz) -->
+    <section id="styleFilterSection" class="mb-5">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">
+          Writing Style Filter
+        </span>
+        <span id="activeStyleLabel" class="text-xs text-stone-500">Showing all styles</span>
+      </div>
+      <div id="styleButtons" class="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Writing style filter">
+        <button type="button" data-style="all" class="style-btn px-3 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer">
+          All Styles
+        </button>
+        <button type="button" data-style="hiragana" class="style-btn px-3 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer">
+          Hiragana Only
+        </button>
+        <button type="button" data-style="katakana" class="style-btn px-3 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer">
+          Katakana Only
+        </button>
+        <button type="button" data-style="kanji" class="style-btn px-3 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer">
+          Kanji Only
+        </button>
+      </div>
+    </section>
+
+    <!-- EXPLORE VIEW -->
+    <div id="exploreView">
+      <!-- Search & Quick Picks -->
+      <section class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 mb-5">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <label for="searchInput" class="block text-xs font-semibold uppercase tracking-wider text-stone-500">
+            Search English, Romaji, or Japanese
+          </label>
+          <button
+            id="toggleAddFormBtn"
+            type="button"
+            class="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+          >
+            + Add Custom Word
+          </button>
+        </div>
+
+        <div class="flex gap-2">
+          <input
+            id="searchInput"
+            type="text"
+            value="mountain"
+            placeholder="Search any word (e.g. mountain, delicious, library, sakura)..."
+            class="flex-1 min-w-0 rounded-xl border border-stone-300 bg-stone-50 px-4 py-2.5 text-base text-stone-900 placeholder-stone-400 focus:border-rose-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+          />
+          <button
+            id="searchBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-sm font-semibold transition-colors cursor-pointer shrink-0"
+          >
+            Search
+          </button>
+        </div>
+
+        <!-- Quick sample chips -->
+        <div class="mt-3 flex flex-wrap items-center gap-1.5">
+          <span class="text-xs text-stone-500 mr-1">Try:</span>
+          <div id="quickChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Add Custom Word Drawer -->
+        <form id="addWordForm" class="hidden mt-4 pt-4 border-t border-stone-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-stone-900">Add a New Word to Your Dictionary</h3>
+            <div class="flex items-center gap-3">
+              <button id="clearFormBtn" type="button" class="text-xs text-stone-500 hover:text-stone-800 cursor-pointer">
+                Clear
+              </button>
+              <button id="cancelAddBtn" type="button" class="text-xs text-stone-500 hover:text-stone-800 cursor-pointer">
+                Cancel
+              </button>
+            </div>
+          </div>
+          <p class="text-xs text-stone-500">
+            Type an English word to check the dictionary, or type any pronunciation in <strong>Romaji</strong> to convert it to Hiragana &amp; Katakana automatically.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="newEnglish" class="block text-xs font-medium text-stone-600 mb-1">English Word *</label>
+              <input id="newEnglish" type="text" required placeholder="e.g. apple, dream, wind" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-rose-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="newRomaji" class="block text-xs font-medium text-stone-600 mb-1">Pronunciation (Romaji) *</label>
+              <input id="newRomaji" type="text" required placeholder="e.g. ringo" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-rose-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="newHiragana" class="block text-xs font-medium text-stone-600 mb-1">Hiragana (auto-filled) *</label>
+              <input id="newHiragana" type="text" required placeholder="e.g. りんご" class="jp-text w-full rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm focus:border-rose-500 focus:bg-white focus:outline-none" />
+            </div>
+            <div>
+              <label for="newKatakana" class="block text-xs font-medium text-stone-600 mb-1">Katakana (auto-filled)</label>
+              <input id="newKatakana" type="text" placeholder="e.g. リンゴ" class="jp-text w-full rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm focus:border-rose-500 focus:bg-white focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="newKanji" class="block text-xs font-medium text-stone-600 mb-1">Kanji (optional)</label>
+              <input id="newKanji" type="text" placeholder="e.g. 林檎" class="jp-text w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-rose-500 focus:outline-none" />
+            </div>
+          </div>
+          <div id="addFormHint" class="hidden text-xs font-medium"></div>
+          <div id="addWordError" class="hidden text-xs text-rose-600 font-medium"></div>
+          <div class="flex justify-end">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold cursor-pointer">
+              Save Word
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Result Area -->
+      <main id="resultArea" class="mb-5"></main>
+
+      <!-- Character Writing Practice Pad -->
+      <section id="practiceSection" class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-stone-900">Writing Practice Pad</h2>
+            <p class="text-xs text-stone-500">Trace the characters below with your mouse or finger.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="practiceStyleSelect" aria-label="Script to trace" class="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold text-stone-700 focus:outline-none">
+              <option value="hiragana">Trace Hiragana</option>
+              <option value="katakana">Trace Katakana</option>
+              <option value="kanji">Trace Kanji</option>
+            </select>
+            <button
+              id="toggleGuideBtn"
+              type="button"
+              class="px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 cursor-pointer"
+            >
+              Hide Guide
+            </button>
+            <button
+              id="clearCanvasBtn"
+              type="button"
+              class="px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-rose-50 hover:text-rose-700 text-xs font-semibold text-stone-700 cursor-pointer"
+            >
+              Clear Pad
+            </button>
+          </div>
+        </div>
+
+        <div class="relative w-full h-48 sm:h-56 rounded-xl border-2 border-dashed border-stone-200 bg-stone-50/70 overflow-hidden select-none">
+          <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div class="w-full border-t border-stone-200/80"></div>
+          </div>
+          <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div class="h-full border-l border-stone-200/80"></div>
+          </div>
+          <div
+            id="traceGuideText"
+            class="pointer-events-none absolute inset-0 flex items-center justify-center jp-text text-7xl sm:text-8xl font-bold text-stone-300/60 tracking-wider"
+          >
+            やま
+          </div>
+          <canvas id="drawCanvas" class="draw-canvas relative z-10 w-full h-full cursor-crosshair"></canvas>
+        </div>
+      </section>
+
+      <!-- My Study List & Backup -->
+      <section class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-stone-900">My Study List</h2>
+            <span id="savedCountBadge" class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 text-xs font-semibold">0</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="exportBtn"
+              type="button"
+              class="px-2.5 py-1 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 cursor-pointer"
+            >
+              Export Backup
+            </button>
+            <label class="px-2.5 py-1 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 cursor-pointer">
+              Import Backup
+              <input id="importInput" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button
+              id="clearSavedBtn"
+              type="button"
+              class="text-xs font-medium text-stone-500 hover:text-rose-600 transition-colors cursor-pointer hidden"
+            >
+              Clear all
+            </button>
+          </div>
+        </div>
+        <div id="backupStatus" class="hidden text-xs font-medium mb-2"></div>
+        <div id="studyListArea"></div>
+      </section>
+    </div>
+
+    <!-- QUIZ VIEW -->
+    <section id="quizView" class="hidden"></section>
+
+    <!-- CHARACTER CHART VIEW -->
+    <section id="chartView" class="hidden"></section>
+  </div>
+
+  <script>
+    // 1. BUILT-IN STARTER DICTIONARY (Instant availability while full JLPT N5-N1 loads)
+    const STARTER_WORDS = [
+      {
+        english: "mountain",
+        allMeanings: "mountain",
+        romaji: "yama",
+        syllables: "ya · ma",
+        hiragana: "やま",
+        katakana: "ヤマ",
+        kanji: "山",
+        level: "N5",
+        kanjiNote: "Pictograph shaped like three mountain peaks",
+        example: {
+          kanji: "あの山は高いです。",
+          hiragana: "あのやまはたかいです。",
+          katakana: "アノヤマハタカイデス。",
+          romaji: "Ano yama wa takai desu.",
+          english: "That mountain is tall."
+        }
+      },
+      {
+        english: "water",
+        allMeanings: "water",
+        romaji: "mizu",
+        syllables: "mi · zu",
+        hiragana: "みず",
+        katakana: "ミズ",
+        kanji: "水",
+        level: "N5",
+        kanjiNote: "Looks like flowing water in a stream",
+        example: {
+          kanji: "水をください。",
+          hiragana: "みずをください。",
+          katakana: "ミズヲクダサイ。",
+          romaji: "Mizu o kudasai.",
+          english: "Water, please."
+        }
+      },
+      {
+        english: "sun",
+        allMeanings: "sun",
+        romaji: "taiyou",
+        syllables: "ta · i · yo · u",
+        hiragana: "たいよう",
+        katakana: "タイヨウ",
+        kanji: "太陽",
+        level: "N3",
+        kanjiNote: "Combines 'big/great' and 'sunshine'",
+        example: {
+          kanji: "太陽が明るいです。",
+          hiragana: "たいようがあかるいです。",
+          katakana: "タイヨウガアカルイデス。",
+          romaji: "Taiyou ga akarui desu.",
+          english: "The sun is bright."
+        }
+      },
+      {
+        english: "sky",
+        allMeanings: "sky",
+        romaji: "sora",
+        syllables: "so · ra",
+        hiragana: "そら",
+        katakana: "ソラ",
+        kanji: "空",
+        level: "N5",
+        kanjiNote: "Also means 'empty' or 'space'",
+        example: {
+          kanji: "空が青いです。",
+          hiragana: "そらがあおいです。",
+          katakana: "ソラガアオイデス。",
+          romaji: "Sora ga aoi desu.",
+          english: "The sky is blue."
+        }
+      },
+      {
+        english: "river",
+        allMeanings: "river",
+        romaji: "kawa",
+        syllables: "ka · wa",
+        hiragana: "かわ",
+        katakana: "カワ",
+        kanji: "川",
+        level: "N5",
+        kanjiNote: "Shaped like three flowing streams",
+        example: {
+          kanji: "川で泳ぎます。",
+          hiragana: "かわでおよぎます。",
+          katakana: "カワデオヨギマス。",
+          romaji: "Kawa de oyogimasu.",
+          english: "I swim in the river."
+        }
+      },
+      {
+        english: "ocean",
+        allMeanings: "ocean, sea",
+        romaji: "umi",
+        syllables: "u · mi",
+        hiragana: "うみ",
+        katakana: "ウミ",
+        kanji: "海",
+        level: "N5",
+        kanjiNote: "Includes the water radical on the left",
+        example: {
+          kanji: "海に行きたいです。",
+          hiragana: "うみにいきたいです。",
+          katakana: "ウミニイキタイデス。",
+          romaji: "Umi ni ikitai desu.",
+          english: "I want to go to the ocean."
+        }
+      },
+      {
+        english: "cat",
+        allMeanings: "cat",
+        romaji: "neko",
+        syllables: "ne · ko",
+        hiragana: "ねこ",
+        katakana: "ネコ",
+        kanji: "猫",
+        level: "N5",
+        kanjiNote: "Includes the animal radical on the left",
+        example: {
+          kanji: "猫が好きです。",
+          hiragana: "ねこがすきです。",
+          katakana: "ネコガスキデス。",
+          romaji: "Neko ga suki desu.",
+          english: "I like cats."
+        }
+      },
+      {
+        english: "flower",
+        allMeanings: "flower",
+        romaji: "hana",
+        syllables: "ha · na",
+        hiragana: "はな",
+        katakana: "ハナ",
+        kanji: "花",
+        level: "N5",
+        kanjiNote: "Top part is the grass/plant radical",
+        example: {
+          kanji: "花が咲きました。",
+          hiragana: "はながさきました。",
+          katakana: "ハナガサキマシタ。",
+          romaji: "Hana ga sakimashita.",
+          english: "The flowers bloomed."
+        }
+      },
+      {
+        english: "coffee",
+        allMeanings: "coffee",
+        romaji: "koohii",
+        syllables: "ko · o · hi · i",
+        hiragana: "こーひー",
+        katakana: "コーヒー",
+        kanji: "珈琲",
+        level: "N5",
+        kanjiNote: "Katakana (コーヒー) is the everyday way to write loanwords",
+        example: {
+          kanji: "コーヒーを飲みます。",
+          hiragana: "こーひーをのみます。",
+          katakana: "コーヒーヲノミマス。",
+          romaji: "Koohii o nomimasu.",
+          english: "I drink coffee."
+        }
+      },
+      {
+        english: "hello",
+        allMeanings: "hello, good afternoon",
+        romaji: "konnichiwa",
+        syllables: "ko · n · ni · chi · wa",
+        hiragana: "こんにちは",
+        katakana: "コンニチハ",
+        kanji: "今日は",
+        level: "N5",
+        kanjiNote: "Usually written in Hiragana (こんにちは)",
+        example: {
+          kanji: "こんにちは、元気ですか。",
+          hiragana: "こんにちは、げんきですか。",
+          katakana: "コンニチハ、ゲンキデスカ。",
+          romaji: "Konnichiwa, genki desu ka.",
+          english: "Hello, how are you?"
+        }
+      }
+    ];
+
+    const KANA_CHART = [
+      { r: "a", h: "あ", k: "ア" }, { r: "i", h: "い", k: "イ" }, { r: "u", h: "う", k: "ウ" }, { r: "e", h: "え", k: "エ" }, { r: "o", h: "お", k: "オ" },
+      { r: "ka", h: "か", k: "カ" }, { r: "ki", h: "き", k: "キ" }, { r: "ku", h: "く", k: "ク" }, { r: "ke", h: "け", k: "ケ" }, { r: "ko", h: "こ", k: "コ" },
+      { r: "sa", h: "さ", k: "サ" }, { r: "shi", h: "し", k: "シ" }, { r: "su", h: "す", k: "ス" }, { r: "se", h: "せ", k: "セ" }, { r: "so", h: "そ", k: "ソ" },
+      { r: "ta", h: "た", k: "タ" }, { r: "chi", h: "ち", k: "チ" }, { r: "tsu", h: "つ", k: "ツ" }, { r: "te", h: "て", k: "テ" }, { r: "to", h: "と", k: "ト" },
+      { r: "na", h: "な", k: "ナ" }, { r: "ni", h: "に", k: "ニ" }, { r: "nu", h: "ぬ", k: "ヌ" }, { r: "ne", h: "ね", k: "ネ" }, { r: "no", h: "の", k: "ノ" },
+      { r: "ha", h: "は", k: "ハ" }, { r: "hi", h: "ひ", k: "ヒ" }, { r: "fu", h: "ふ", k: "フ" }, { r: "he", h: "へ", k: "ヘ" }, { r: "ho", h: "ほ", k: "ホ" },
+      { r: "ma", h: "ま", k: "マ" }, { r: "mi", h: "み", k: "ミ" }, { r: "mu", h: "む", k: "ム" }, { r: "me", h: "め", k: "メ" }, { r: "mo", h: "も", k: "モ" },
+      { r: "ya", h: "や", k: "ヤ" }, null, { r: "yu", h: "ゆ", k: "ユ" }, null, { r: "yo", h: "よ", k: "ヨ" },
+      { r: "ra", h: "ら", k: "ラ" }, { r: "ri", h: "り", k: "リ" }, { r: "ru", h: "る", k: "ル" }, { r: "re", h: "れ", k: "レ" }, { r: "ro", h: "ろ", k: "ロ" },
+      { r: "wa", h: "わ", k: "ワ" }, null, null, null, { r: "wo", h: "を", k: "ヲ" },
+      { r: "n", h: "ん", k: "ン" }, null, null, null, null
+    ];
+
+    const STARTER_KANJI_CHART = [
+      { k: "山", h: "やま", r: "yama", m: "mountain" },
+      { k: "川", h: "かわ", r: "kawa", m: "river" },
+      { k: "水", h: "みず", r: "mizu", m: "water" },
+      { k: "火", h: "ひ", r: "hi", m: "fire" },
+      { k: "木", h: "き", r: "ki", m: "tree" },
+      { k: "日", h: "ひ / にち", r: "hi / nichi", m: "sun / day" },
+      { k: "月", h: "つき", r: "tsuki", m: "moon / month" },
+      { k: "空", h: "そら", r: "sora", m: "sky" },
+      { k: "雨", h: "あめ", r: "ame", m: "rain" },
+      { k: "花", h: "はな", r: "hana", m: "flower" },
+      { k: "人", h: "ひと", r: "hito", m: "person" },
+      { k: "心", h: "こころ", r: "kokoro", m: "heart" },
+      { k: "一", h: "いち", r: "ichi", m: "one" },
+      { k: "二", h: "に", r: "ni", m: "two" },
+      { k: "三", h: "さん", r: "san", m: "three" },
+      { k: "大", h: "おおきい", r: "ookii", m: "big" },
+      { k: "小", h: "ちいさい", r: "chiisai", m: "small" },
+      { k: "車", h: "くるま", r: "kuruma", m: "car" },
+      { k: "魚", h: "さかな", r: "sakana", m: "fish" },
+      { k: "本", h: "ほん", r: "hon", m: "book" }
+    ];
+
+    const QUICK_WORDS = ["mountain", "flower", "sky", "water", "hello", "coffee"];
+    const STORAGE_SAVED_KEY = "jp_word_explorer_saved_v1";
+    const STORAGE_CUSTOM_KEY = "jp_word_explorer_custom_v1";
+    const STORAGE_STREAK_KEY = "jp_word_explorer_streak_v1";
+
+    const OPENJLPT_LEVELS = ["n5", "n4", "n3", "n2", "n1"];
+    const OPENJLPT_BASE = "https://cdn.jsdelivr.net/gh/evanclan/OpenJLPT@main/data/json/vocab";
+
+    const ROMAJI_TABLE = [
+      ["kya", "きゃ"], ["kyu", "きゅ"], ["kyo", "きょ"],
+      ["sha", "しゃ"], ["shu", "しゅ"], ["sho", "しょ"],
+      ["cha", "ちゃ"], ["chu", "ちゅ"], ["cho", "ちょ"],
+      ["nya", "にゃ"], ["nyu", "にゅ"], ["nyo", "にょ"],
+      ["hya", "ひゃ"], ["hyu", "ひゅ"], ["hyo", "ひょ"],
+      ["mya", "みゃ"], ["myu", "みゅ"], ["myo", "みょ"],
+      ["rya", "りゃ"], ["ryu", "りゅ"], ["ryo", "りょ"],
+      ["gya", "ぎゃ"], ["gyu", "ぎゅ"], ["gyo", "ぎょ"],
+      ["bya", "びゃ"], ["byu", "びゅ"], ["byo", "びょ"],
+      ["pya", "ぴゃ"], ["pyu", "ぴゅ"], ["pyo", "ぴょ"],
+      ["ja", "じゃ"], ["ju", "じゅ"], ["jo", "じょ"],
+      ["shi", "し"], ["chi", "ち"], ["tsu", "つ"], ["fu", "ふ"],
+      ["ka", "か"], ["ki", "き"], ["ku", "く"], ["ke", "け"], ["ko", "こ"],
+      ["sa", "さ"], ["su", "す"], ["se", "せ"], ["so", "そ"],
+      ["ta", "た"], ["te", "て"], ["to", "と"],
+      ["na", "な"], ["ni", "に"], ["nu", "ぬ"], ["ne", "ね"], ["no", "の"],
+      ["ha", "は"], ["hi", "ひ"], ["he", "へ"], ["ho", "ほ"],
+      ["ma", "ま"], ["mi", "み"], ["mu", "む"], ["me", "め"], ["mo", "も"],
+      ["ya", "や"], ["yu", "ゆ"], ["yo", "よ"],
+      ["ra", "ら"], ["ri", "り"], ["ru", "る"], ["re", "れ"], ["ro", "ろ"],
+      ["wa", "わ"], ["wo", "を"],
+      ["ga", "が"], ["gi", "ぎ"], ["gu", "ぐ"], ["ge", "げ"], ["go", "ご"],
+      ["za", "ざ"], ["ji", "じ"], ["zu", "ず"], ["ze", "ぜ"], ["zo", "ぞ"],
+      ["da", "だ"], ["de", "で"], ["do", "ど"],
+      ["ba", "ば"], ["bi", "び"], ["bu", "ぶ"], ["be", "べ"], ["bo", "ぼ"],
+      ["pa", "ぱ"], ["pi", "ぴ"], ["pu", "ぷ"], ["pe", "ぺ"], ["po", "ぽ"],
+      ["a", "あ"], ["i", "い"], ["u", "う"], ["e", "え"], ["o", "お"],
+      ["-", "ー"]
+    ];
+
+    function romajiToHiragana(input) {
+      const s = input.toLowerCase().trim();
+      let out = "";
+      let i = 0;
+      while (i < s.length) {
+        const ch = s[i];
+        if (ch === " ") {
+          out += " ";
+          i += 1;
+          continue;
+        }
+        if (i + 1 < s.length && ch === s[i + 1] && /[bcdfghjklmpqrstvwxyz]/.test(ch) && ch !== "n") {
+          out += "っ";
+          i += 1;
+          continue;
+        }
+        if (ch === "n") {
+          const next = s[i + 1];
+          if (!next || (!/[aiueoyn]/.test(next))) {
+            out += "ん";
+            i += 1;
+            continue;
+          }
+          if (next === "n" && (!s[i + 2] || !/[aiueoy]/.test(s[i + 2]))) {
+            out += "ん";
+            i += 2;
+            continue;
+          }
+        }
+        let matched = false;
+        for (const [rom, hira] of ROMAJI_TABLE) {
+          if (s.startsWith(rom, i)) {
+            out += hira;
+            i += rom.length;
+            matched = true;
+            break;
+          }
+        }
+        if (!matched) {
+          out += ch;
+          i += 1;
+        }
+      }
+      return out;
+    }
+
+    function katakanaToHiragana(kata) {
+      return String(kata || "").replace(/[\u30A1-\u30F6]/g, (ch) =>
+        String.fromCharCode(ch.charCodeAt(0) - 0x60)
+      );
+    }
+
+    function hiraganaToKatakana(hira) {
+      return String(hira || "").replace(/[\u3041-\u3096]/g, (ch) =>
+        String.fromCharCode(ch.charCodeAt(0) + 0x60)
+      );
+    }
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function getYesterdayKey() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function loadStreak() {
+      const data = loadJson(STORAGE_STREAK_KEY, { streak: 0, lastDate: "", todayCount: 0 });
+      const today = getTodayKey();
+      const yesterday = getYesterdayKey();
+      if (data.lastDate === today) return data;
+      if (data.lastDate === yesterday) return { streak: data.streak, lastDate: data.lastDate, todayCount: 0 };
+      return { streak: 0, lastDate: data.lastDate || "", todayCount: 0 };
+    }
+
+    // 2. APP STATE
+    const savedInit = loadJson(STORAGE_SAVED_KEY, []);
+    const customInit = loadJson(STORAGE_CUSTOM_KEY, []);
+
+    let state = {
+      mode: "explore", // "explore" | "quiz" | "chart"
+      query: "mountain",
+      selectedIndexKey: null,
+      style: "all", // "all" | "hiragana" | "katakana" | "kanji"
+      saved: Array.isArray(savedInit) ? savedInit : [],
+      customWords: Array.isArray(customInit) ? customInit : [],
+      jlptWords: [],
+      dictStatus: "loading", // "loading" | "ready" | "offline"
+      streakData: loadStreak(),
+      showAddForm: false,
+      autoFilled: false,
+      showGuide: true,
+      practiceStyle: "hiragana",
+      chartScript: "hiragana",
+      selectedKana: KANA_CHART[0],
+      selectedKanji: STARTER_KANJI_CHART[0],
+      isSpeaking: false,
+      speechMessage: "",
+      quiz: {
+        source: "all",
+        currentWord: null,
+        options: [],
+        selectedOption: null,
+        score: 0,
+        total: 0
+      }
+    };
+
+    function getAllWords() {
+      return [...state.customWords, ...STARTER_WORDS, ...state.jlptWords];
+    }
+
+    function normalizeOpenJlptItem(item) {
+      const meanings = Array.isArray(item.meanings) && item.meanings.length > 0 ? item.meanings : ["—"];
+      const rawReading = item.reading || item.word || "";
+      const hira = katakanaToHiragana(rawReading);
+      const kata = hiraganaToKatakana(hira);
+      const ex = Array.isArray(item.examples) && item.examples[0] ? item.examples[0] : null;
+      return {
+        english: meanings[0],
+        allMeanings: meanings.join(", "),
+        romaji: item.romaji || "",
+        syllables: "",
+        hiragana: hira,
+        katakana: kata,
+        kanji: item.word || hira,
+        level: item.level || "",
+        example: ex ? {
+          kanji: ex.ja || "",
+          hiragana: "",
+          katakana: "",
+          romaji: "",
+          english: ex.en || ""
+        } : null
+      };
+    }
+
+    async function loadFullDictionary() {
+      try {
+        const requests = OPENJLPT_LEVELS.map((lvl) =>
+          fetch(`${OPENJLPT_BASE}/${lvl}.json`).then((res) => {
+            if (!res.ok) throw new Error("Network error");
+            return res.json();
+          })
+        );
+        const results = await Promise.all(requests);
+        const starterKeys = new Set(STARTER_WORDS.map((w) => w.kanji));
+        const combined = [];
+        for (const list of results) {
+          if (Array.isArray(list)) {
+            for (const item of list) {
+              if (!starterKeys.has(item.word)) {
+                combined.push(normalizeOpenJlptItem(item));
+              }
+            }
+          }
+        }
+        state.jlptWords = combined;
+        state.dictStatus = "ready";
+        renderDictStatus();
+        if (state.mode === "explore") {
+          renderResult();
+        }
+      } catch (err) {
+        state.dictStatus = "offline";
+        renderDictStatus();
+      }
+    }
+
+    function searchDictionary(rawQuery) {
+      const q = rawQuery.trim().toLowerCase();
+      if (!q) return { best: null, others: [] };
+      const all = getAllWords();
+      const exact = [];
+      const starts = [];
+      const contains = [];
+
+      for (const w of all) {
+        const eng = w.english.toLowerCase();
+        const allM = (w.allMeanings || eng).toLowerCase();
+        const rom = (w.romaji || "").toLowerCase();
+        const hira = w.hiragana || "";
+        const kata = w.katakana || "";
+        const kanji = w.kanji || "";
+
+        if (eng === q || rom === q || hira === q || kata === q || kanji === q) {
+          exact.push(w);
+        } else if (eng.startsWith(q) || rom.startsWith(q) || allM.split(/[,;]\s*/).some((m) => m === q)) {
+          starts.push(w);
+        } else if (allM.includes(q) || rom.includes(q) || hira.includes(q) || kata.includes(q) || kanji.includes(q)) {
+          contains.push(w);
+        }
+        if (exact.length + starts.length + contains.length >= 25) break;
+      }
+
+      const ranked = [...exact, ...starts, ...contains];
+      return {
+        best: ranked[0] || null,
+        others: ranked.slice(1, 7)
+      };
+    }
+
+    function getCurrentMatch() {
+      return searchDictionary(state.query).best;
+    }
+
+    function findTranslationByEnglish(eng) {
+      const clean = eng.trim().toLowerCase();
+      if (!clean) return null;
+      return getAllWords().find((w) => w.english.toLowerCase() === clean) || null;
+    }
+
+    function recordPractice() {
+      const today = getTodayKey();
+      const yesterday = getYesterdayKey();
+      const s = state.streakData;
+
+      if (s.lastDate === today) {
+        s.todayCount += 1;
+      } else if (s.lastDate === yesterday) {
+        s.streak += 1;
+        s.lastDate = today;
+        s.todayCount = 1;
+      } else {
+        s.streak = 1;
+        s.lastDate = today;
+        s.todayCount = 1;
+      }
+      saveJson(STORAGE_STREAK_KEY, s);
+      renderStreakBadge();
+    }
+
+    // 3. DOM ELEMENTS
+    const dictStatusBadge = document.getElementById("dictStatusBadge");
+    const streakBadge = document.getElementById("streakBadge");
+    const tabExplore = document.getElementById("tabExplore");
+    const tabQuiz = document.getElementById("tabQuiz");
+    const tabChart = document.getElementById("tabChart");
+    const styleFilterSection = document.getElementById("styleFilterSection");
+    const exploreView = document.getElementById("exploreView");
+    const quizView = document.getElementById("quizView");
+    const chartView = document.getElementById("chartView");
+
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const quickChips = document.getElementById("quickChips");
+    const styleButtons = document.querySelectorAll(".style-btn");
+    const activeStyleLabel = document.getElementById("activeStyleLabel");
+    const resultArea = document.getElementById("resultArea");
+    const savedCountBadge = document.getElementById("savedCountBadge");
+    const clearSavedBtn = document.getElementById("clearSavedBtn");
+    const studyListArea = document.getElementById("studyListArea");
+
+    const toggleAddFormBtn = document.getElementById("toggleAddFormBtn");
+    const addWordForm = document.getElementById("addWordForm");
+    const clearFormBtn = document.getElementById("clearFormBtn");
+    const cancelAddBtn = document.getElementById("cancelAddBtn");
+    const addFormHint = document.getElementById("addFormHint");
+    const addWordError = document.getElementById("addWordError");
+    const newEnglishInput = document.getElementById("newEnglish");
+    const newRomajiInput = document.getElementById("newRomaji");
+    const newHiraganaInput = document.getElementById("newHiragana");
+    const newKatakanaInput = document.getElementById("newKatakana");
+    const newKanjiInput = document.getElementById("newKanji");
+
+    const practiceSection = document.getElementById("practiceSection");
+    const practiceStyleSelect = document.getElementById("practiceStyleSelect");
+    const toggleGuideBtn = document.getElementById("toggleGuideBtn");
+    const clearCanvasBtn = document.getElementById("clearCanvasBtn");
+    const traceGuideText = document.getElementById("traceGuideText");
+    const drawCanvas = document.getElementById("drawCanvas");
+
+    const exportBtn = document.getElementById("exportBtn");
+    const importInput = document.getElementById("importInput");
+    const backupStatus = document.getElementById("backupStatus");
+
+    const STYLE_META = {
+      hiragana: {
+        title: "Hiragana",
+        subtitle: "Curvy phonetic script for native Japanese words",
+        badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        accentClass: "border-emerald-200"
+      },
+      katakana: {
+        title: "Katakana",
+        subtitle: "Sharp phonetic script often used for loanwords & emphasis",
+        badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
+        accentClass: "border-sky-200"
+      },
+      kanji: {
+        title: "Kanji",
+        subtitle: "Meaning-based characters",
+        badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+        accentClass: "border-amber-200"
+      }
+    };
+
+    // 4. DRAWING PAD LOGIC
+    let isDrawing = false;
+    let lastPoint = null;
+    let strokedThisWord = false;
+
+    function resizeCanvas() {
+      const rect = drawCanvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      drawCanvas.width = rect.width * dpr;
+      drawCanvas.height = rect.height * dpr;
+      const ctx = drawCanvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "#1c1917";
+    }
+
+    function clearCanvas() {
+      const ctx = drawCanvas.getContext("2d");
+      ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+      strokedThisWord = false;
+    }
+
+    function getCanvasPoint(e) {
+      const rect = drawCanvas.getBoundingClientRect();
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    }
+
+    drawCanvas.addEventListener("pointerdown", (e) => {
+      isDrawing = true;
+      lastPoint = getCanvasPoint(e);
+      drawCanvas.setPointerCapture(e.pointerId);
+      if (!strokedThisWord) {
+        strokedThisWord = true;
+        recordPractice();
+      }
+    });
+
+    drawCanvas.addEventListener("pointermove", (e) => {
+      if (!isDrawing || !lastPoint) return;
+      const next = getCanvasPoint(e);
+      const ctx = drawCanvas.getContext("2d");
+      ctx.beginPath();
+      ctx.moveTo(lastPoint.x, lastPoint.y);
+      ctx.lineTo(next.x, next.y);
+      ctx.stroke();
+      lastPoint = next;
+    });
+
+    drawCanvas.addEventListener("pointerup", () => {
+      isDrawing = false;
+      lastPoint = null;
+    });
+
+    drawCanvas.addEventListener("pointercancel", () => {
+      isDrawing = false;
+      lastPoint = null;
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+
+    // 5. AUDIO & STUDY LIST ACTIONS
+    function speakWord(textToSpeak) {
+      if (!("speechSynthesis" in window)) {
+        state.speechMessage = "Audio playback isn't available in this preview; use the syllable guide above or open the file in a regular browser tab.";
+        if (state.mode === "explore") renderResult();
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
+        utterance.lang = "ja-JP";
+        utterance.rate = 0.85;
+
+        const voices = window.speechSynthesis.getVoices();
+        const jpVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("ja"));
+        if (jpVoice) utterance.voice = jpVoice;
+
+        state.isSpeaking = true;
+        state.speechMessage = "";
+        if (state.mode === "explore") renderResult();
+
+        utterance.onend = () => {
+          state.isSpeaking = false;
+          if (state.mode === "explore") renderResult();
+        };
+        utterance.onerror = () => {
+          state.isSpeaking = false;
+          state.speechMessage = "Audio couldn't play here; use the syllable guide or open the HTML file in a browser tab.";
+          if (state.mode === "explore") renderResult();
+        };
+
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        state.isSpeaking = false;
+        state.speechMessage = "Audio couldn't play in this preview.";
+        if (state.mode === "explore") renderResult();
+      }
+    }
+
+    function toggleSaveWord(englishWord) {
+      const idx = state.saved.indexOf(englishWord);
+      if (idx === -1) {
+        state.saved = [...state.saved, englishWord];
+        recordPractice();
+      } else {
+        state.saved = state.saved.filter((w) => w !== englishWord);
+      }
+      saveJson(STORAGE_SAVED_KEY, state.saved);
+      render();
+    }
+
+    // 6. QUIZ LOGIC
+    function buildQuizQuestion() {
+      const all = getAllWords();
+      let pool = state.quiz.source === "saved"
+        ? all.filter((w) => state.saved.includes(w.english))
+        : all;
+
+      if (pool.length === 0) pool = all;
+
+      const styleKey = state.style === "all" ? "hiragana" : state.style;
+      const validPool = pool.filter((w) => w[styleKey] && w[styleKey].trim() !== "");
+      const activePool = validPool.length > 0 ? validPool : pool;
+
+      const target = activePool[Math.floor(Math.random() * activePool.length)];
+      const distractors = [];
+      let guard = 0;
+      while (distractors.length < 3 && guard < 50) {
+        guard += 1;
+        const pick = all[Math.floor(Math.random() * all.length)];
+        if (pick.english !== target.english && !distractors.includes(pick.english)) {
+          distractors.push(pick.english);
+        }
+      }
+
+      const options = [target.english, ...distractors].sort(() => Math.random() - 0.5);
+
+      state.quiz.currentWord = target;
+      state.quiz.options = options;
+      state.quiz.selectedOption = null;
+    }
+
+    // 7. RENDER FUNCTIONS
+    function renderDictStatus() {
+      const count = getAllWords().length.toLocaleString();
+      if (state.dictStatus === "ready") {
+        dictStatusBadge.textContent = `${count} words loaded (JLPT N5–N1)`;
+        dictStatusBadge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold";
+      } else if (state.dictStatus === "offline") {
+        dictStatusBadge.textContent = `Offline mode · ${count} local words`;
+        dictStatusBadge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-stone-200 text-stone-700 text-xs font-semibold";
+      } else {
+        dictStatusBadge.textContent = `Loading JLPT N5–N1 dictionary (${count} ready)...`;
+        dictStatusBadge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold";
+      }
+    }
+
+    function renderStreakBadge() {
+      const s = state.streakData;
+      const dayLabel = s.streak === 1 ? "day" : "days";
+      streakBadge.innerHTML = `
+        <span>🔥 ${s.streak}-${dayLabel} streak</span>
+        <span class="text-amber-400">·</span>
+        <span>${s.todayCount} practiced today</span>
+      `;
+    }
+
+    function renderTabs() {
+      const activeCls = "px-4 py-2 rounded-lg text-sm font-semibold bg-white text-stone-900 shadow-sm transition-all cursor-pointer";
+      const idleCls = "px-4 py-2 rounded-lg text-sm font-semibold text-stone-600 hover:text-stone-900 transition-all cursor-pointer";
+      tabExplore.className = state.mode === "explore" ? activeCls : idleCls;
+      tabQuiz.className = state.mode === "quiz" ? activeCls : idleCls;
+      tabChart.className = state.mode === "chart" ? activeCls : idleCls;
+
+      styleFilterSection.classList.toggle("hidden", state.mode === "chart");
+      exploreView.classList.toggle("hidden", state.mode !== "explore");
+      quizView.classList.toggle("hidden", state.mode !== "quiz");
+      chartView.classList.toggle("hidden", state.mode !== "chart");
+    }
+
+    function renderQuickChips() {
+      quickChips.innerHTML = "";
+      const customNames = state.customWords.map((w) => w.english);
+      const chipList = [...new Set([...customNames, ...QUICK_WORDS])].slice(0, 8);
+
+      chipList.forEach((word) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isActive = state.query.trim().toLowerCase() === word.toLowerCase();
+        btn.textContent = word;
+        btn.className = isActive
+          ? "px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200 cursor-pointer"
+          : "px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 cursor-pointer transition-colors";
+        btn.addEventListener("click", () => {
+          state.query = word;
+          state.speechMessage = "";
+          searchInput.value = word;
+          clearCanvas();
+          render();
+        });
+        quickChips.appendChild(btn);
+      });
+    }
+
+    function renderStyleButtons() {
+      const labels = {
+        all: "Showing all 3 styles",
+        hiragana: "Showing Hiragana only",
+        katakana: "Showing Katakana only",
+        kanji: "Showing Kanji only"
+      };
+      activeStyleLabel.textContent = labels[state.style];
+
+      styleButtons.forEach((btn) => {
+        const isSelected = btn.dataset.style === state.style;
+        btn.className = isSelected
+          ? "style-btn px-3 py-2.5 rounded-xl text-sm font-semibold border border-stone-900 bg-stone-900 text-white shadow-sm transition-all cursor-pointer"
+          : "style-btn px-3 py-2.5 rounded-xl text-sm font-semibold border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 transition-all cursor-pointer";
+      });
+    }
+
+    function renderResult() {
+      const cleanQuery = state.query.trim().toLowerCase();
+
+      if (!cleanQuery) {
+        resultArea.innerHTML = `
+          <div class="bg-white rounded-2xl border border-stone-200 p-8 text-center">
+            <p class="text-stone-600 text-sm">Type any English word, Romaji, or Japanese word above to search ${getAllWords().length.toLocaleString()} entries.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const { best: match, others } = searchDictionary(state.query);
+
+      if (!match) {
+        resultArea.innerHTML = `
+          <div class="bg-white rounded-2xl border border-stone-200 p-6">
+            <h2 class="text-base font-semibold text-stone-900">Word not found yet</h2>
+            <p class="mt-1 text-sm text-stone-600">
+              "<strong>${escapeHtml(state.query)}</strong>" didn't match a word yet. Try another English word, Romaji, or click <strong>+ Add Custom Word</strong> above.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const isSaved = state.saved.includes(match.english);
+      const stylesToShow = state.style === "all"
+        ? ["hiragana", "katakana", "kanji"]
+        : [state.style];
+
+      const cardsHtml = stylesToShow.map((styleKey) => {
+        const meta = STYLE_META[styleKey];
+        const scriptValue = match[styleKey] || "—";
+        const extraNote = styleKey === "kanji" && match.kanjiNote
+          ? `<p class="mt-2 text-xs text-stone-500">${escapeHtml(match.kanjiNote)}</p>`
+          : "";
+
+        return `
+          <div class="bg-white rounded-2xl border ${meta.accentClass} shadow-sm p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${meta.badgeClass}">
+                  ${meta.title}
+                </span>
+                <span class="text-xs font-mono text-stone-500">/${escapeHtml(match.romaji)}/</span>
+              </div>
+              <div class="jp-text text-3xl sm:text-4xl font-bold text-stone-900 tracking-wide py-2 break-words">
+                ${escapeHtml(scriptValue)}
+              </div>
+              <p class="mt-1 text-xs text-stone-500">${meta.subtitle}</p>
+              ${extraNote}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const gridCols = stylesToShow.length === 1
+        ? "grid-cols-1"
+        : "grid-cols-1 sm:grid-cols-3";
+
+      const speechNotice = state.speechMessage
+        ? `<p class="mt-2 text-xs text-amber-700">${escapeHtml(state.speechMessage)}</p>`
+        : "";
+
+      const levelBadge = match.level
+        ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-stone-100 text-stone-600">${escapeHtml(match.level)}</span>`
+        : "";
+
+      const syllableText = match.syllables
+        ? `<span class="text-xs text-stone-500 bg-stone-100 px-2 py-0.5 rounded-md">Say: ${escapeHtml(match.syllables)}</span>`
+        : "";
+
+      const meaningsSub = match.allMeanings && match.allMeanings !== match.english
+        ? `<p class="text-xs text-stone-500 mt-1">Also means: ${escapeHtml(match.allMeanings)}</p>`
+        : "";
+
+      let exampleHtml = "";
+      if (match.example) {
+        const exScriptKey = state.style === "all" ? "kanji" : state.style;
+        const exSentence = match.example[exScriptKey] || match.example.kanji;
+        const exRomaji = match.example.romaji
+          ? `<p class="text-xs font-mono text-rose-600 mt-1">${escapeHtml(match.example.romaji)}</p>`
+          : "";
+        exampleHtml = `
+          <div class="mt-4 bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-stone-400">Example Sentence</span>
+            <p class="jp-text text-lg sm:text-xl font-bold text-stone-900 mt-1">${escapeHtml(exSentence)}</p>
+            ${exRomaji}
+            <p class="text-sm text-stone-600 mt-0.5">${escapeHtml(match.example.english)}</p>
+          </div>
+        `;
+      }
+
+      const relatedHtml = others.length > 0
+        ? `
+          <div class="mt-4 bg-white rounded-2xl border border-stone-200 p-4">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">Other matching words</span>
+            <div class="flex flex-wrap gap-1.5">
+              ${others.map((o) => `
+                <button
+                  type="button"
+                  data-pick-word="${escapeHtml(o.kanji || o.hiragana)}"
+                  class="related-word-btn px-2.5 py-1 rounded-lg border border-stone-200 bg-stone-50 hover:bg-rose-50 hover:border-rose-200 text-xs cursor-pointer transition-colors"
+                >
+                  <span class="jp-text font-semibold text-stone-900">${escapeHtml(state.style === "all" ? o.kanji : (o[state.style] || o.hiragana))}</span>
+                  <span class="text-stone-500 ml-1">${escapeHtml(o.english)}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `
+        : "";
+
+      resultArea.innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-stone-400">English Word</span>
+                ${levelBadge}
+              </div>
+              <div class="flex flex-wrap items-baseline gap-2.5 mt-0.5">
+                <h2 class="text-2xl font-bold text-stone-900 capitalize">${escapeHtml(match.english)}</h2>
+                <span class="text-base font-semibold text-rose-600">${escapeHtml(match.romaji)}</span>
+                ${syllableText}
+              </div>
+              ${meaningsSub}
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                id="listenBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 transition-colors cursor-pointer"
+              >
+                <span aria-hidden="true">${state.isSpeaking ? "🔊" : "🔈"}</span>
+                <span>${state.isSpeaking ? "Speaking..." : "Listen"}</span>
+              </button>
+              <button
+                id="saveWordBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold border transition-colors cursor-pointer ${
+                  isSaved
+                    ? "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                    : "border-stone-200 bg-white text-stone-700 hover:bg-stone-100"
+                }"
+              >
+                <span aria-hidden="true">${isSaved ? "★" : "☆"}</span>
+                <span>${isSaved ? "Saved" : "Save"}</span>
+              </button>
+            </div>
+          </div>
+          ${speechNotice}
+        </div>
+
+        <div class="grid ${gridCols} gap-3">
+          ${cardsHtml}
+        </div>
+
+        ${exampleHtml}
+        ${relatedHtml}
+      `;
+
+      document.getElementById("listenBtn").addEventListener("click", () => {
+        speakWord(match.hiragana || match.katakana);
+      });
+
+      document.getElementById("saveWordBtn").addEventListener("click", () => {
+        toggleSaveWord(match.english);
+      });
+
+      resultArea.querySelectorAll(".related-word-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.query = btn.dataset.pickWord;
+          searchInput.value = btn.dataset.pickWord;
+          clearCanvas();
+          render();
+        });
+      });
+    }
+
+    function renderPracticePad() {
+      const match = getCurrentMatch();
+      if (!match) {
+        practiceSection.classList.add("hidden");
+        return;
+      }
+      practiceSection.classList.remove("hidden");
+
+      const activeScriptKey = state.style !== "all" ? state.style : state.practiceStyle;
+      practiceStyleSelect.value = activeScriptKey;
+      practiceStyleSelect.disabled = state.style !== "all";
+      practiceStyleSelect.classList.toggle("opacity-60", state.style !== "all");
+
+      const guideChar = match[activeScriptKey] || match.hiragana;
+      traceGuideText.textContent = guideChar;
+      traceGuideText.classList.toggle("hidden", !state.showGuide);
+      toggleGuideBtn.textContent = state.showGuide ? "Hide Guide" : "Show Guide";
+    }
+
+    function renderStudyList() {
+      const allWords = getAllWords();
+      savedCountBadge.textContent = String(state.saved.length);
+      clearSavedBtn.classList.toggle("hidden", state.saved.length === 0);
+
+      if (state.saved.length === 0) {
+        studyListArea.innerHTML = `
+          <p class="text-xs sm:text-sm text-stone-500">
+            No saved words yet. Click <strong>☆ Save</strong> on any word above to build your study list.
+          </p>
+        `;
+        return;
+      }
+
+      const itemsHtml = state.saved.map((englishWord) => {
+        const entry = allWords.find((w) => w.english === englishWord);
+        if (!entry) return "";
+        const displayScript = state.style === "all" ? entry.hiragana : (entry[state.style] || entry.hiragana);
+        return `
+          <div class="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 rounded-xl border border-stone-200 bg-stone-50">
+            <button
+              type="button"
+              data-jump-word="${escapeHtml(entry.english)}"
+              class="jump-word-btn text-left cursor-pointer hover:text-rose-700 transition-colors"
+            >
+              <span class="text-xs font-semibold text-stone-900 capitalize">${escapeHtml(entry.english)}</span>
+              <span class="jp-text text-xs text-stone-600 ml-1">${escapeHtml(displayScript)}</span>
+            </button>
+            <button
+              type="button"
+              data-remove-word="${escapeHtml(entry.english)}"
+              aria-label="Remove ${escapeHtml(entry.english)} from study list"
+              class="remove-word-btn w-5 h-5 rounded-md text-stone-400 hover:text-rose-600 hover:bg-stone-200/70 text-xs font-bold cursor-pointer flex items-center justify-center"
+            >
+              ×
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      studyListArea.innerHTML = `<div class="flex flex-wrap gap-2">${itemsHtml}</div>`;
+
+      studyListArea.querySelectorAll(".jump-word-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const word = btn.dataset.jumpWord;
+          state.query = word;
+          state.speechMessage = "";
+          searchInput.value = word;
+          clearCanvas();
+          render();
+        });
+      });
+
+      studyListArea.querySelectorAll(".remove-word-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          toggleSaveWord(btn.dataset.removeWord);
+        });
+      });
+    }
+
+    function renderQuiz() {
+      if (!state.quiz.currentWord) {
+        buildQuizQuestion();
+      }
+
+      const q = state.quiz;
+      const word = q.currentWord;
+      const styleKey = state.style === "all" ? "hiragana" : state.style;
+      const promptScript = word[styleKey] || word.hiragana;
+      const styleName = STYLE_META[styleKey].title;
+      const answered = q.selectedOption !== null;
+      const isCorrect = q.selectedOption === word.english;
+
+      const optionsHtml = q.options.map((opt) => {
+        let btnStyle = "border-stone-200 bg-white hover:bg-stone-50 text-stone-800";
+        if (answered) {
+          if (opt === word.english) {
+            btnStyle = "border-emerald-500 bg-emerald-50 text-emerald-900";
+          } else if (opt === q.selectedOption) {
+            btnStyle = "border-rose-400 bg-rose-50 text-rose-900";
+          } else {
+            btnStyle = "border-stone-200 bg-stone-50 text-stone-400";
+          }
+        }
+        return `
+          <button
+            type="button"
+            data-quiz-opt="${escapeHtml(opt)}"
+            ${answered ? "disabled" : ""}
+            class="quiz-opt-btn w-full text-left px-4 py-3 rounded-xl border text-sm font-semibold capitalize transition-all ${answered ? "cursor-default" : "cursor-pointer"} ${btnStyle}"
+          >
+            ${escapeHtml(opt)}
+          </button>
+        `;
+      }).join("");
+
+      const feedbackHtml = answered
+        ? `
+          <div class="mt-4 p-4 rounded-xl border ${isCorrect ? "bg-emerald-50 border-emerald-200" : "bg-rose-50 border-rose-200"} flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-bold ${isCorrect ? "text-emerald-900" : "text-rose-900"}">
+                ${isCorrect ? "Correct!" : `Not quite — it's "${escapeHtml(word.english)}"`}
+              </p>
+              <p class="text-xs text-stone-600 mt-0.5">
+                Pronunciation: <strong>${escapeHtml(word.romaji)}</strong> · Hiragana: <span class="jp-text">${escapeHtml(word.hiragana)}</span> · Kanji: <span class="jp-text">${escapeHtml(word.kanji || "—")}</span>
+              </p>
+            </div>
+            <button
+              id="nextQuizBtn"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold cursor-pointer"
+            >
+              Next Word →
+            </button>
+          </div>
+        `
+        : "";
+
+      const savedDisabled = state.saved.length < 1;
+
+      quizView.innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-4 border-b border-stone-100">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Quiz Deck:</span>
+              <button
+                id="quizSourceAll"
+                type="button"
+                class="px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${q.source === "all" ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}"
+              >
+                All Words (${getAllWords().length.toLocaleString()})
+              </button>
+              <button
+                id="quizSourceSaved"
+                type="button"
+                ${savedDisabled ? "disabled" : ""}
+                class="px-2.5 py-1 rounded-lg text-xs font-semibold ${savedDisabled ? "opacity-40 cursor-not-allowed bg-stone-100 text-stone-500" : q.source === "saved" ? "bg-stone-900 text-white cursor-pointer" : "bg-stone-100 text-stone-700 hover:bg-stone-200 cursor-pointer"}"
+              >
+                My Study List (${state.saved.length})
+              </button>
+            </div>
+            <div class="text-xs font-semibold text-stone-700 bg-stone-100 px-3 py-1 rounded-full">
+              Score: ${q.score} / ${q.total}
+            </div>
+          </div>
+
+          <div class="text-center py-4">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-600 mb-3">
+              Reading in ${styleName}
+            </span>
+            <div class="jp-text text-5xl sm:text-6xl font-bold text-stone-900 tracking-wide">
+              ${escapeHtml(promptScript)}
+            </div>
+            <p class="mt-3 text-xs text-stone-500">What does this Japanese word mean in English?</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4">
+            ${optionsHtml}
+          </div>
+
+          ${feedbackHtml}
+        </div>
+      `;
+
+      quizView.querySelectorAll(".quiz-opt-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.quiz.selectedOption !== null) return;
+          const chosen = btn.dataset.quizOpt;
+          state.quiz.selectedOption = chosen;
+          state.quiz.total += 1;
+          if (chosen === word.english) state.quiz.score += 1;
+          recordPractice();
+          renderQuiz();
+        });
+      });
+
+      const nextBtn = document.getElementById("nextQuizBtn");
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+          buildQuizQuestion();
+          renderQuiz();
+        });
+      }
+
+      document.getElementById("quizSourceAll").addEventListener("click", () => {
+        state.quiz.source = "all";
+        buildQuizQuestion();
+        renderQuiz();
+      });
+
+      document.getElementById("quizSourceSaved").addEventListener("click", () => {
+        if (state.saved.length === 0) return;
+        state.quiz.source = "saved";
+        buildQuizQuestion();
+        renderQuiz();
+      });
+    }
+
+    function renderChart() {
+      const mode = state.chartScript;
+      const isKanjiMode = mode === "kanji";
+      const isHira = mode === "hiragana";
+
+      let titleText = "Basic Kana Syllabary (46 Characters)";
+      let subtitleText = "Tap any character to compare Hiragana & Katakana side by side.";
+      if (isKanjiMode) {
+        titleText = "Starter Kanji (20 Essential Characters)";
+        subtitleText = "Kanji represent whole meanings (there are 2,000+ in daily Japanese, compared to 46 Kana sounds).";
+      }
+
+      let spotlightHtml = "";
+      let gridHtml = "";
+
+      if (isKanjiMode) {
+        const selK = state.selectedKanji || STARTER_KANJI_CHART[0];
+        spotlightHtml = `
+          <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-amber-50/60 border border-amber-200 mb-4">
+            <div class="flex items-center gap-5">
+              <div class="text-center">
+                <span class="block text-[10px] font-semibold uppercase tracking-wider text-amber-800">Kanji</span>
+                <span class="jp-text text-4xl font-bold text-stone-900">${escapeHtml(selK.k)}</span>
+              </div>
+              <div class="h-10 w-px bg-amber-200"></div>
+              <div>
+                <span class="block text-[10px] font-semibold uppercase tracking-wider text-stone-500">Meaning</span>
+                <span class="text-lg font-bold text-stone-900 capitalize">${escapeHtml(selK.m)}</span>
+                <p class="text-xs text-stone-600 mt-0.5">
+                  <span class="jp-text">${escapeHtml(selK.h)}</span> · <span class="font-mono text-rose-600">/${escapeHtml(selK.r)}/</span>
+                </p>
+              </div>
+            </div>
+            <button
+              id="chartListenBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-stone-200 bg-white hover:bg-stone-100 text-stone-800 cursor-pointer"
+            >
+              <span aria-hidden="true">🔈</span>
+              <span>Listen</span>
+            </button>
+          </div>
+        `;
+
+        gridHtml = `
+          <div class="grid grid-cols-4 sm:grid-cols-5 gap-2">
+            ${STARTER_KANJI_CHART.map((item) => {
+              const isSelected = selK.k === item.k;
+              return `
+                <button
+                  type="button"
+                  data-kanji-char="${escapeHtml(item.k)}"
+                  class="kanji-tile h-20 rounded-xl border flex flex-col items-center justify-center px-1 transition-all cursor-pointer ${
+                    isSelected
+                      ? "border-amber-500 bg-amber-50 text-amber-950 shadow-sm"
+                      : "border-stone-200 bg-white hover:bg-stone-50 text-stone-900"
+                  }"
+                >
+                  <span class="jp-text text-2xl font-bold leading-none">${escapeHtml(item.k)}</span>
+                  <span class="text-[11px] font-medium text-stone-500 mt-1.5 truncate max-w-full">${escapeHtml(item.m)}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else {
+        const sel = state.selectedKana || KANA_CHART[0];
+        spotlightHtml = `
+          <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-stone-50 border border-stone-200 mb-4">
+            <div class="flex items-center gap-5">
+              <div class="text-center">
+                <span class="block text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Hiragana</span>
+                <span class="jp-text text-4xl font-bold text-stone-900">${escapeHtml(sel.h)}</span>
+              </div>
+              <div class="h-10 w-px bg-stone-200"></div>
+              <div class="text-center">
+                <span class="block text-[10px] font-semibold uppercase tracking-wider text-sky-700">Katakana</span>
+                <span class="jp-text text-4xl font-bold text-stone-900">${escapeHtml(sel.k)}</span>
+              </div>
+              <div class="h-10 w-px bg-stone-200"></div>
+              <div>
+                <span class="block text-[10px] font-semibold uppercase tracking-wider text-stone-400">Sound</span>
+                <span class="text-xl font-bold text-rose-600 font-mono">/${escapeHtml(sel.r)}/</span>
+              </div>
+            </div>
+            <button
+              id="chartListenBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-stone-200 bg-white hover:bg-stone-100 text-stone-800 cursor-pointer"
+            >
+              <span aria-hidden="true">🔈</span>
+              <span>Listen</span>
+            </button>
+          </div>
+        `;
+
+        gridHtml = `
+          <div class="grid grid-cols-5 gap-2">
+            ${KANA_CHART.map((item) => {
+              if (!item) {
+                return `<div class="h-16 rounded-xl bg-stone-100/50 border border-dashed border-stone-200/70"></div>`;
+              }
+              const mainChar = isHira ? item.h : item.k;
+              const isSelected = sel.r === item.r;
+              return `
+                <button
+                  type="button"
+                  data-kana-r="${escapeHtml(item.r)}"
+                  class="kana-tile h-16 rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer ${
+                    isSelected
+                      ? "border-rose-500 bg-rose-50 text-rose-900 shadow-sm"
+                      : "border-stone-200 bg-white hover:bg-stone-50 text-stone-900"
+                  }"
+                >
+                  <span class="jp-text text-xl font-bold leading-none">${escapeHtml(mainChar)}</span>
+                  <span class="text-[11px] font-mono text-stone-500 mt-1">${escapeHtml(item.r)}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      chartView.innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-4 border-b border-stone-100">
+            <div>
+              <h2 class="text-base font-bold text-stone-900">${titleText}</h2>
+              <p class="text-xs text-stone-500">${subtitleText}</p>
+            </div>
+            <div class="inline-flex p-1 rounded-xl bg-stone-100 border border-stone-200">
+              <button
+                id="chartBtnHira"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${mode === "hiragana" ? "bg-white text-stone-900 shadow-sm" : "text-stone-600"}"
+              >
+                Hiragana
+              </button>
+              <button
+                id="chartBtnKata"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${mode === "katakana" ? "bg-white text-stone-900 shadow-sm" : "text-stone-600"}"
+              >
+                Katakana
+              </button>
+              <button
+                id="chartBtnKanji"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${mode === "kanji" ? "bg-white text-stone-900 shadow-sm" : "text-stone-600"}"
+              >
+                Starter Kanji
+              </button>
+            </div>
+          </div>
+
+          ${spotlightHtml}
+          ${gridHtml}
+        </div>
+      `;
+
+      document.getElementById("chartBtnHira").addEventListener("click", () => {
+        state.chartScript = "hiragana";
+        renderChart();
+      });
+
+      document.getElementById("chartBtnKata").addEventListener("click", () => {
+        state.chartScript = "katakana";
+        renderChart();
+      });
+
+      document.getElementById("chartBtnKanji").addEventListener("click", () => {
+        state.chartScript = "kanji";
+        renderChart();
+      });
+
+      document.getElementById("chartListenBtn").addEventListener("click", () => {
+        if (isKanjiMode) {
+          const selK = state.selectedKanji || STARTER_KANJI_CHART[0];
+          speakWord(selK.h.split("/")[0].trim());
+        } else {
+          const sel = state.selectedKana || KANA_CHART[0];
+          speakWord(sel.h);
+        }
+      });
+
+      chartView.querySelectorAll(".kana-tile").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const found = KANA_CHART.find((item) => item && item.r === btn.dataset.kanaR);
+          if (found) {
+            state.selectedKana = found;
+            renderChart();
+          }
+        });
+      });
+
+      chartView.querySelectorAll(".kanji-tile").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const found = STARTER_KANJI_CHART.find((item) => item.k === btn.dataset.kanjiChar);
+          if (found) {
+            state.selectedKanji = found;
+            renderChart();
+          }
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function render() {
+      renderDictStatus();
+      renderStreakBadge();
+      renderTabs();
+      renderStyleButtons();
+      if (state.mode === "explore") {
+        renderQuickChips();
+        renderResult();
+        renderPracticePad();
+        renderStudyList();
+        resizeCanvas();
+      } else if (state.mode === "quiz") {
+        renderQuiz();
+      } else {
+        renderChart();
+      }
+    }
+
+    // 8. EVENT LISTENERS
+    tabExplore.addEventListener("click", () => {
+      state.mode = "explore";
+      render();
+    });
+
+    tabQuiz.addEventListener("click", () => {
+      state.mode = "quiz";
+      buildQuizQuestion();
+      render();
+    });
+
+    tabChart.addEventListener("click", () => {
+      state.mode = "chart";
+      render();
+    });
+
+    searchBtn.addEventListener("click", () => {
+      state.query = searchInput.value;
+      state.speechMessage = "";
+      clearCanvas();
+      render();
+    });
+
+    searchInput.addEventListener("input", () => {
+      state.query = searchInput.value;
+      state.speechMessage = "";
+      clearCanvas();
+      render();
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        state.query = searchInput.value;
+        state.speechMessage = "";
+        clearCanvas();
+        render();
+      }
+    });
+
+    styleButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.style = btn.dataset.style;
+        if (state.style !== "all") {
+          state.practiceStyle = state.style;
+        }
+        clearCanvas();
+        if (state.mode === "quiz") {
+          buildQuizQuestion();
+        }
+        render();
+      });
+    });
+
+    practiceStyleSelect.addEventListener("change", () => {
+      state.practiceStyle = practiceStyleSelect.value;
+      clearCanvas();
+      renderPracticePad();
+    });
+
+    toggleGuideBtn.addEventListener("click", () => {
+      state.showGuide = !state.showGuide;
+      renderPracticePad();
+    });
+
+    clearCanvasBtn.addEventListener("click", () => {
+      clearCanvas();
+    });
+
+    clearSavedBtn.addEventListener("click", () => {
+      state.saved = [];
+      saveJson(STORAGE_SAVED_KEY, state.saved);
+      render();
+    });
+
+    exportBtn.addEventListener("click", () => {
+      const payload = {
+        saved: state.saved,
+        customWords: state.customWords,
+        exportedAt: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "japanese_words_backup.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      backupStatus.textContent = "Backup downloaded (japanese_words_backup.json).";
+      backupStatus.className = "text-xs font-medium text-emerald-700 mb-2";
+    });
+
+    importInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (Array.isArray(parsed.customWords)) {
+            const existingNames = new Set(state.customWords.map((w) => w.english.toLowerCase()));
+            const newCustom = parsed.customWords.filter((w) => w && w.english && !existingNames.has(w.english.toLowerCase()));
+            state.customWords = [...newCustom, ...state.customWords];
+            saveJson(STORAGE_CUSTOM_KEY, state.customWords);
+          }
+          if (Array.isArray(parsed.saved)) {
+            state.saved = [...new Set([...state.saved, ...parsed.saved])];
+            saveJson(STORAGE_SAVED_KEY, state.saved);
+          }
+          backupStatus.textContent = "Backup imported successfully!";
+          backupStatus.className = "text-xs font-medium text-emerald-700 mb-2";
+          render();
+        } catch (err) {
+          backupStatus.textContent = "Could not read that backup file. Please choose a valid JSON backup.";
+          backupStatus.className = "text-xs font-medium text-rose-600 mb-2";
+        }
+        importInput.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    toggleAddFormBtn.addEventListener("click", () => {
+      state.showAddForm = !state.showAddForm;
+      addWordForm.classList.toggle("hidden", !state.showAddForm);
+      addWordError.classList.add("hidden");
+    });
+
+    cancelAddBtn.addEventListener("click", () => {
+      state.showAddForm = false;
+      addWordForm.classList.add("hidden");
+      addWordError.classList.add("hidden");
+    });
+
+    clearFormBtn.addEventListener("click", () => {
+      addWordForm.reset();
+      state.autoFilled = false;
+      addFormHint.classList.add("hidden");
+      addWordError.classList.add("hidden");
+    });
+
+    newEnglishInput.addEventListener("input", () => {
+      const cleanEng = newEnglishInput.value.trim().toLowerCase();
+      addWordError.classList.add("hidden");
+
+      const match = findTranslationByEnglish(cleanEng);
+      if (match) {
+        newRomajiInput.value = match.romaji;
+        newHiraganaInput.value = match.hiragana;
+        newKatakanaInput.value = match.katakana;
+        newKanjiInput.value = match.kanji || "";
+        state.autoFilled = true;
+        addFormHint.textContent = `Auto-filled Japanese translation for "${cleanEng}".`;
+        addFormHint.className = "text-xs font-medium text-emerald-700";
+      } else {
+        if (state.autoFilled) {
+          newRomajiInput.value = "";
+          newHiraganaInput.value = "";
+          newKatakanaInput.value = "";
+          newKanjiInput.value = "";
+          state.autoFilled = false;
+        }
+        if (cleanEng) {
+          addFormHint.textContent = "Not in built-in translation list — type Pronunciation (Romaji) below to auto-fill Hiragana & Katakana.";
+          addFormHint.className = "text-xs font-medium text-stone-500";
+        } else {
+          addFormHint.classList.add("hidden");
+        }
+      }
+    });
+
+    newRomajiInput.addEventListener("input", () => {
+      state.autoFilled = false;
+      const hira = romajiToHiragana(newRomajiInput.value);
+      newHiraganaInput.value = hira;
+      newKatakanaInput.value = hiraganaToKatakana(hira);
+    });
+
+    addWordForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const english = newEnglishInput.value.trim().toLowerCase();
+      const romaji = newRomajiInput.value.trim();
+      const hiragana = newHiraganaInput.value.trim();
+      const katakana = newKatakanaInput.value.trim() || hiraganaToKatakana(hiragana);
+      const kanji = newKanjiInput.value.trim() || "—";
+
+      if (!english || !romaji || !hiragana) {
+        addWordError.textContent = "Please fill in English, Pronunciation, and Hiragana.";
+        addWordError.classList.remove("hidden");
+        return;
+      }
+
+      const exists = getAllWords().some((w) => w.english.toLowerCase() === english);
+      if (exists) {
+        addWordError.textContent = `"${english}" is already in your dictionary (try searching for it above!).`;
+        addWordError.classList.remove("hidden");
+        return;
+      }
+
+      const newEntry = {
+        english,
+        allMeanings: english,
+        romaji,
+        syllables: romaji,
+        hiragana,
+        katakana,
+        kanji,
+        kanjiNote: "Custom word added by you"
+      };
+
+      state.customWords = [newEntry, ...state.customWords];
+      saveJson(STORAGE_CUSTOM_KEY, state.customWords);
+      recordPractice();
+
+      addWordForm.reset();
+      state.autoFilled = false;
+      addFormHint.classList.add("hidden");
+      state.showAddForm = false;
+      addWordForm.classList.add("hidden");
+      addWordError.classList.add("hidden");
+
+      state.query = english;
+      searchInput.value = english;
+      clearCanvas();
+      render();
+    });
+
+    // Initial draw + background load of 7,811 JLPT N5-N1 words
+    window.addEventListener("load", () => {
+      render();
+      loadFullDictionary();
+    });
+    render();
+  </script>
+</body>
+</html>
